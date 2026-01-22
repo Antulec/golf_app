@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Register - Fairway Analytics</title>
+<style>
+    /* Reuse consistent styles from Login */
+    :root {
+        --primary: #1b4d3e;
+        --accent: #4caf50;
+        --bg-color: #f1f8e9;
+        --card-bg: #ffffff;
+        --text-main: #333;
+        --text-light: #666;
+    }
+
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 20px;
+        text-align: center;
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-card { animation: fadeInUp 0.8s ease-out forwards; opacity: 0; }
+
+    .register-container {
+        background: var(--card-bg);
+        padding: 40px;
+        border-radius: 16px;
+        box-shadow: 0 15px 35px rgba(27, 77, 62, 0.1);
+        width: 100%;
+        max-width: 380px;
+        border-top: 5px solid var(--accent); /* Accent color for register */
+        box-sizing: border-box;
+    }
+
+    h2 {
+        margin: 0 0 10px 0;
+        color: var(--primary);
+        font-size: 2rem;
+    }
+    
+    p.sub-head {
+        color: var(--text-light);
+        margin-bottom: 30px;
+        font-size: 0.95rem;
+    }
+
+    .form-group { margin-bottom: 20px; text-align: left; }
+
+    label {
+        display: block; margin-bottom: 8px; font-size: 0.85rem;
+        font-weight: 700; color: var(--primary); text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    input {
+        width: 100%; padding: 14px; border: 2px solid #e0e0e0;
+        border-radius: 8px; font-size: 1rem; box-sizing: border-box;
+        transition: border-color 0.3s; background-color: #fafafa;
+    }
+    input:focus { border-color: var(--accent); background-color: #fff; outline: none; }
+
+    button {
+        width: 100%; padding: 15px; background-color: var(--accent);
+        color: white; border: none; border-radius: 8px; font-size: 1.1rem;
+        font-weight: 700; cursor: pointer; transition: transform 0.2s, background 0.2s;
+        margin-top: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    button:hover { background-color: #3d8b40; transform: translateY(-2px); }
+
+    .footer-link { margin-top: 25px; font-size: 0.95rem; color: var(--text-light); }
+    .footer-link a { color: var(--primary); text-decoration: none; font-weight: 700; border-bottom: 2px solid transparent; transition: border 0.2s; }
+    .footer-link a:hover { border-bottom-color: var(--primary); }
+
+    .flash-message { padding: 12px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; font-weight: 600; text-align: center; }
+    .flash-error { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+
+</style>
+</head>
+<body>
+
+    <div class="register-container anim-card">
+        
+        <h2>Create Account</h2>
+        <p class="sub-head">Start tracking your golf data today.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST">
+            <div class="form-group">
+                <label for="username">Choose Username</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Choose Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <button type="submit">Create Account</button>
+        </form>
+
+        <div class="footer-link">
+            Already have an account? <a href="/login">Sign In</a>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f1f8e9; color: #1b4d3e; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        
+        h1 { border-bottom: 3px solid #d32f2f; padding-bottom: 10px; display: inline-block; margin-top: 0; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { text-align: left; background: #333; color: white; padding: 12px; }
+        td { padding: 12px; border-bottom: 1px solid #eee; }
+        
+        .btn { padding: 6px 12px; text-decoration: none; border-radius: 4px; font-size: 0.9rem; font-weight: bold; margin-right: 5px; display: inline-block; }
+        .btn-del { background: #ffebee; color: #d32f2f; border: 1px solid #ffcdd2; }
+        .btn-del:hover { background: #ffcdd2; }
+        
+        .btn-promote { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+        .btn-promote:hover { background: #c8e6c9; }
+        
+        .btn-demote { background: #fff3e0; color: #f57c00; border: 1px solid #ffe0b2; }
+        .btn-demote:hover { background: #ffe0b2; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+        .badge-admin { background: #d32f2f; color: white; }
+        .badge-user { background: #eee; color: #555; }
+        
+        .nav { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .nav a { color: #1b4d3e; text-decoration: none; font-weight: bold; }
+        .nav a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="nav">
+            <a href="/dashboard">← Back to Dashboard</a>
+            <a href="/logout" style="color: #d32f2f;">Logout</a>
+        </div>
+
+        <h1>Admin Panel (Szefu)</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div style="background: #e8f5e9; color: #1b4d3e; padding: 10px; border-radius: 4px; margin-bottom: 15px; border: 1px solid #c8e6c9;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Files</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>
+                        <strong>{{ user.username }}</strong>
+                    </td>
+                    <td>
+                        {% if user.is_admin %}
+                            <span class="badge badge-admin">ADMIN</span>
+                        {% else %}
+                            <span class="badge badge-user">USER</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.files|length }}</td>
+                    <td>
+                        {% if user.username != 'Szefu' and user.id != current_user.id %}
+                            
+                            <a href="/admin/delete/{{ user.id }}" class="btn btn-del" onclick="return confirm('Are you sure? This deletes the user and ALL their files.')">Delete</a>
+                            
+                            {% if user.is_admin %}
+                                <a href="/admin/toggle_admin/{{ user.id }}" class="btn btn-demote">Remove Admin</a>
+                            {% else %}
+                                <a href="/admin/toggle_admin/{{ user.id }}" class="btn btn-promote">Make Admin</a>
+                            {% endif %}
+
+                        {% else %}
+                            <span style="color: #999; font-style: italic;">Protected Account</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</body>
+</html>

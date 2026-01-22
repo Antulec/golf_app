@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Login - Fairway Analytics</title>
+<style>
+    :root {
+        --primary: #1b4d3e;      /* Deep Forest Green */
+        --accent: #4caf50;       /* Bright Green */
+        --bg-color: #f1f8e9;     /* Light Mint */
+        --card-bg: #ffffff;
+        --text-main: #333;
+        --text-light: #666;
+    }
+
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 20px;
+        text-align: center;
+    }
+
+    /* --- Animations --- */
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-text { animation: slideDown 0.8s ease-out forwards; opacity: 0; animation-delay: 0.1s; }
+    .anim-card { animation: fadeInUp 0.8s ease-out forwards; opacity: 0; animation-delay: 0.3s; }
+    .anim-footer { animation: fadeInUp 0.8s ease-out forwards; opacity: 0; animation-delay: 0.5s; }
+
+    /* --- Typography --- */
+    h1 {
+        font-size: 3.5rem;
+        color: var(--primary);
+        margin: 0 0 15px 0;
+        letter-spacing: -1px;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+
+    .subtitle {
+        font-size: 1.2rem;
+        color: var(--text-light);
+        max-width: 600px;
+        line-height: 1.6;
+        margin: 0 auto 40px auto;
+        font-weight: 400;
+    }
+
+    .highlight {
+        color: var(--accent);
+        font-weight: 700;
+    }
+
+    /* --- Card Style --- */
+    .login-container {
+        background: var(--card-bg);
+        padding: 40px;
+        border-radius: 16px;
+        box-shadow: 0 15px 35px rgba(27, 77, 62, 0.1);
+        width: 100%;
+        max-width: 380px;
+        border-top: 5px solid var(--primary);
+        box-sizing: border-box;
+    }
+
+    /* --- Form Elements --- */
+    .form-group {
+        margin-bottom: 20px;
+        text-align: left;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--primary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    input {
+        width: 100%;
+        padding: 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1rem;
+        box-sizing: border-box;
+        transition: border-color 0.3s;
+        background-color: #fafafa;
+    }
+
+    input:focus {
+        border-color: var(--primary);
+        background-color: #fff;
+        outline: none;
+    }
+
+    button {
+        width: 100%;
+        padding: 15px;
+        background-color: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.2s, background-color 0.2s;
+        margin-top: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    button:hover {
+        background-color: #143a2f;
+        transform: translateY(-2px);
+    }
+
+    /* --- Footer Links --- */
+    .footer-link {
+        margin-top: 25px;
+        font-size: 0.95rem;
+        color: var(--text-light);
+    }
+
+    .footer-link a {
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 700;
+        border-bottom: 2px solid transparent;
+        transition: border-color 0.2s;
+    }
+
+    .footer-link a:hover {
+        border-bottom-color: var(--accent);
+    }
+
+    /* --- Flash Messages --- */
+    .flash-message {
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-align: center;
+    }
+    .flash-error { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+    .flash-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+
+</style>
+</head>
+<body>
+
+    <div class="anim-text">
+        <h1>Fairway Analytics</h1>
+        <p class="subtitle">
+            The professional tool for your launch monitor data.<br>
+            Track your <span class="highlight">Distance</span>, visualize <span class="highlight">Dispersion</span>, and improve your game.
+        </p>
+    </div>
+
+    <div class="login-container anim-card">
+        
+        <h2 style="margin: 0 0 25px 0; color: var(--primary);">Welcome Back</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <button type="submit">Sign In</button>
+        </form>
+
+        <div class="footer-link">
+            Don't have an account? <a href="/register">Join Now</a>
+        </div>
+    </div>
+
+    <div class="footer-link anim-footer" style="font-size: 0.8rem; margin-top: 40px; opacity: 0.6;">
+        Golf Data Analyzer v2.0
+    </div>
+
+</body>
+</html>

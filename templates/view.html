@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t.view }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary-green: #1b4d3e;
+            --light-green: #e8f5e9;
+            --accent-green: #4caf50;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: #f5f7fa; 
+            padding: 20px; 
+            color: #333;
+        }
+
+        .container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05); 
+            max-width: 95%;
+            margin: 0 auto;
+        }
+
+        /* --- Header & Tabs --- */
+        .header-nav { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 20px; 
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h2 { 
+            color: var(--primary-green); 
+            margin: 0; 
+            font-size: 1.8rem;
+            border-bottom: 3px solid var(--accent-green);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: 2px solid transparent;
+            background: none;
+            cursor: pointer;
+            font-weight: bold;
+            color: #666;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover { background-color: #f1f1f1; }
+
+        .tab-btn.active {
+            background-color: var(--light-green);
+            color: var(--primary-green);
+            border-color: var(--primary-green);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* --- Controls --- */
+        .controls { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+        
+        .btn { 
+            text-decoration: none; padding: 10px 20px; border-radius: 6px; 
+            font-weight: 600; font-size: 0.9rem; cursor: pointer; border: none; 
+        }
+        .btn-back { background: #666; color: white; }
+        .btn-back:hover { background: #555; }
+        
+        .btn-toggle { background: var(--primary-green); color: white; }
+        .btn-toggle:hover { background: #143a2f; }
+        
+        /* Unit Button Style */
+        .btn-unit {
+            background: white;
+            color: var(--primary-green);
+            border: 2px solid var(--primary-green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-unit:hover { background: var(--light-green); }
+
+        /* Filter Select */
+        .filter-select {
+            padding: 10px;
+            border-radius: 6px;
+            border: 2px solid #ccc;
+            font-size: 0.9rem;
+            color: #333;
+            background-color: white;
+            cursor: pointer;
+        }
+        .filter-select:focus { border-color: var(--primary-green); outline: none; }
+
+        /* --- Chart Controls --- */
+        .chart-controls {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            border: 1px solid #eee;
+        }
+        
+        select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+
+        /* --- Table Styling --- */
+        .table-wrapper { overflow-x: auto; border: 1px solid #ddd; border-radius: 8px; }
+        .data-table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 0.9rem; }
+        .data-table thead tr { background: var(--light-green); color: var(--primary-green); }
+        .data-table th, .data-table td { padding: 12px 15px; border-bottom: 1px solid #eee; text-align: left; }
+        
+        .data-table th { cursor: pointer; user-select: none; position: relative; }
+        .data-table th:hover { background-color: #dcedc8; }
+        
+        .data-table th::after { content: '↕'; font-size: 0.8em; color: #999; margin-left: 5px; opacity: 0.5; }
+        .data-table th.asc::after { content: '↑'; opacity: 1; color: var(--primary-green); }
+        .data-table th.desc::after { content: '↓'; opacity: 1; color: var(--primary-green); }
+
+        .data-table tbody tr:hover { background: #fafafa; }
+        
+        /* MISHIT STYLES */
+        .mishit-row td {
+            opacity: 0.4;
+            text-decoration: line-through;
+            background-color: #f8f8f8;
+        }
+        .mishit-checkbox {
+            width: 18px; height: 18px;
+            accent-color: #d32f2f; /* Red checkbox for "bad" shots */
+            cursor: pointer;
+        }
+        
+        /* Dropdown Menu */
+        .col-menu { display: none; position: absolute; top: 100%; right: 0; background: white; border: 1px solid #ddd; padding: 15px; border-radius: 8px; z-index: 1000; width: 250px; max-height: 400px; overflow-y: auto; text-align: left; box-shadow: 0 10px 20px rgba(0,0,0,0.15); }
+        .col-menu.active { display: block; }
+        .col-option { display: block; padding: 5px 0; cursor: pointer; color: #444; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header-nav">
+            <h2>{{ filename }}</h2>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <select id="clubSelect" class="filter-select" onchange="applyFilters()">
+                    <option value="all">All Clubs</option>
+                </select>
+                <button id="unitBtn" class="btn btn-unit" onclick="toggleUnits()">
+                    <span id="unitLabel"></span>
+                </button>
+                <a href="/dashboard" class="btn btn-back">{{ t.back }}</a>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('table')">{{ t.data_table }}</button>
+            <button class="tab-btn" onclick="switchTab('chart')">{{ t.dispersion_chart }}</button>
+        </div>
+
+        <div id="table-view" class="tab-content active">
+            <div class="controls" style="margin-bottom: 15px; justify-content: space-between; align-items:center;">
+                <div style="color: #666; font-size: 0.9rem; background: #fafafa; padding: 10px; border-radius: 6px; border-left: 4px solid #1b4d3e;">
+                    <span style="display:inline-block; vertical-align:middle; font-size: 1.2rem; margin-right: 5px;">ℹ️</span> 
+                    <strong>{{ t.note_mishits }}</strong>
+                </div>
+
+                <div style="position: relative;">
+                    <button class="btn btn-toggle" onclick="toggleMenu()">{{ t.customize_cols }}</button>
+                    <div id="columnMenu" class="col-menu">
+                        <div id="checkboxList"></div>
+                        <button class="btn" onclick="resetColumns()" style="width:100%; margin-top:10px; background:#eee;">{{ t.show_all }}</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                {{ table_html | safe }}
+            </div>
+        </div>
+
+        <div id="chart-view" class="tab-content">
+            <div class="chart-controls">
+                <div>
+                    <label><strong>{{ t.x_axis }}:</strong></label>
+                    <select id="xAxisSelect" onchange="updateChart()"></select>
+                </div>
+                <div>
+                    <label><strong>{{ t.y_axis }}:</strong></label>
+                    <select id="yAxisSelect" onchange="updateChart()"></select>
+                </div>
+            </div>
+            <div style="height: 500px; width: 100%;">
+                <canvas id="golfChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script id="chart-data-json" type="application/json">{{ json_data | safe }}</script>
+    <script id="columns-json" type="application/json">{{ columns | tojson }}</script>
+    <script id="mishits-json" type="application/json">{{ saved_mishits | tojson }}</script>
+    
+    <script id="trans-json" type="application/json">
+        {
+            "switch_metric": "{{ t.switch_metric }}",
+            "switch_imperial": "{{ t.switch_imperial }}",
+            "cols": {
+                "typ kija": "{{ t.col_club }}", "club type": "{{ t.col_club }}", "type": "{{ t.col_club }}",
+                "pręd. kija": "{{ t.col_club_speed }}", "club speed": "{{ t.col_club_speed }}",
+                "prędkość piłki": "{{ t.col_ball_speed }}", "ball speed": "{{ t.col_ball_speed }}",
+                "dystans lotu": "{{ t.col_carry }}", "carry": "{{ t.col_carry }}",
+                "całk. dystans": "{{ t.col_total }}", "total distance": "{{ t.col_total }}",
+                "dystans odchylenia": "{{ t.col_side }}", "side": "{{ t.col_side }}", "offline": "{{ t.col_side }}",
+                "efektywność": "{{ t.col_smash }}", "smash factor": "{{ t.col_smash }}",
+                "rotacja": "{{ t.col_spin }}", "spin": "{{ t.col_spin }}",
+                "kąt startu": "{{ t.col_launch }}", "launch angle": "{{ t.col_launch }}",
+                "ścieżka": "{{ t.col_path }}", "path": "{{ t.col_path }}",
+                "lico": "{{ t.col_face }}", "face": "{{ t.col_face }}"
+            }
+        }
+    </script>
+
+    <script>
+        let rawData = JSON.parse(document.getElementById('chart-data-json').textContent);
+        let columns = JSON.parse(document.getElementById('columns-json').textContent);
+        let savedMishits = JSON.parse(document.getElementById('mishits-json').textContent);
+        const TRANS = JSON.parse(document.getElementById('trans-json').textContent);
+        
+        let scatterChart = null;
+        let isMetric = true; 
+        let clubColIndex = -1;
+        const storageKey = 'golf_app_cols_' + window.location.pathname;
+        const SESSION_ID = {{ session_id }}; 
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Inject Mishit Checkboxes (Must be first)
+            injectMishitColumn();
+            
+            // 2. Init Features
+            initTableFeatures();
+            detectInitialUnits(); 
+            
+            initChartSelectors();
+            autoSelectAxes(); // Select "Odchylenie" and "Całkowity"
+            
+            initClubFilter();
+            loadColumnState();
+            applyFilters();
+        });
+
+        // --- UPDATED AUTO-SELECT AXES ---
+        function autoSelectAxes() {
+            const xSelect = document.getElementById('xAxisSelect');
+            const ySelect = document.getElementById('yAxisSelect');
+            
+            // Prioritize specific columns requested:
+            // X: Odchylenie / Side
+            // Y: Całkowity / Total
+            const xKeywords = ['odchylenie', 'dystans odchylenia', 'side', 'offline', 'bok'];
+            const yKeywords = ['całk', 'total', 'calk', 'carry'];
+
+            for(let i=0; i<xSelect.options.length; i++) {
+                const txt = xSelect.options[i].text.toLowerCase();
+                if(xKeywords.some(k => txt.includes(k))) { xSelect.selectedIndex = i; break; }
+            }
+            for(let i=0; i<ySelect.options.length; i++) {
+                const txt = ySelect.options[i].text.toLowerCase();
+                if(yKeywords.some(k => txt.includes(k))) { ySelect.selectedIndex = i; break; }
+            }
+        }
+
+        // --- MISHIT LOGIC ---
+        function injectMishitColumn() {
+            const table = document.querySelector('.data-table');
+            const headRow = table.querySelector('thead tr');
+            const bodyRows = table.querySelectorAll('tbody tr');
+
+            const th = document.createElement('th');
+            th.innerText = "Exclude";
+            th.style.width = "60px";
+            th.style.textAlign = "center";
+            headRow.insertBefore(th, headRow.firstChild);
+
+            bodyRows.forEach((row, index) => {
+                const td = document.createElement('td');
+                td.style.textAlign = "center";
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = "checkbox";
+                checkbox.className = "mishit-checkbox";
+                checkbox.dataset.rowIndex = index;
+                
+                if(savedMishits.includes(index)) {
+                    checkbox.checked = true;
+                    row.classList.add('mishit-row');
+                }
+
+                checkbox.addEventListener('change', function() {
+                    toggleMishit(row, index, this.checked);
+                });
+
+                td.appendChild(checkbox);
+                row.insertBefore(td, row.firstChild);
+            });
+        }
+
+        function toggleMishit(row, index, isChecked) {
+            if(isChecked) row.classList.add('mishit-row');
+            else row.classList.remove('mishit-row');
+
+            fetch(`/api/toggle_mishit/${SESSION_ID}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ index: index })
+            })
+            .then(res => res.json())
+            .then(data => {
+                applyFilters();
+            });
+        }
+
+        // --- FILTERING ---
+        function applyFilters() {
+            const selectedClub = document.getElementById('clubSelect').value;
+            const rows = document.querySelectorAll('.data-table tbody tr');
+            const adjClubColIndex = (clubColIndex !== -1) ? clubColIndex + 1 : -1;
+
+            rows.forEach(row => {
+                let shouldShow = true;
+                if (selectedClub !== 'all' && adjClubColIndex !== -1) {
+                    const cellValue = row.children[adjClubColIndex].innerText.trim();
+                    if (cellValue !== selectedClub) shouldShow = false;
+                }
+                row.style.display = shouldShow ? '' : 'none';
+            });
+
+            if(document.getElementById('chart-view').classList.contains('active')) {
+                updateChart();
+            }
+        }
+
+        function applyClubFilter() { applyFilters(); }
+
+        // --- UNIT LOGIC ---
+        function detectInitialUnits() {
+            const headers = document.querySelectorAll('.data-table thead th');
+            let hasImperial = false;
+            for(let th of headers) {
+                if(th.innerText.includes('[mph]') || th.innerText.includes('[yds]')) { hasImperial = true; break; }
+            }
+            isMetric = !hasImperial;
+            updateButtonLabel();
+        }
+
+        function updateButtonLabel() {
+            const label = document.getElementById('unitLabel');
+            if (isMetric) {
+                label.innerText = TRANS.switch_imperial;
+            } else {
+                label.innerText = TRANS.switch_metric;
+            }
+        }
+
+        function toggleUnits() {
+            const targetMetric = !isMetric;
+            convertData(targetMetric);
+            isMetric = targetMetric;
+            updateButtonLabel();
+        }
+
+        function convertData(toMetric) {
+            const headers = document.querySelectorAll('.data-table thead th');
+            const rows = document.querySelectorAll('.data-table tbody tr');
+            const colMap = [];
+            
+            headers.forEach((th, idx) => {
+                if(idx === 0) return;
+                const text = th.innerText;
+                if(toMetric && text.includes('[yds]')) {
+                    colMap.push({ idx: idx, factor: 1/1.09361, oldUnit: '[yds]', newUnit: '[m]', name: text.replace('[yds]', '').trim() });
+                } else if (!toMetric && text.includes('[m]')) {
+                    colMap.push({ idx: idx, factor: 1.09361, oldUnit: '[m]', newUnit: '[yds]', name: text.replace('[m]', '').trim() });
+                } else if(toMetric && text.includes('[mph]')) {
+                    colMap.push({ idx: idx, factor: 1.60934, oldUnit: '[mph]', newUnit: '[kph]', name: text.replace('[mph]', '').trim() });
+                } else if (!toMetric && text.includes('[kph]')) {
+                    colMap.push({ idx: idx, factor: 1/1.60934, oldUnit: '[kph]', newUnit: '[mph]', name: text.replace('[kph]', '').trim() });
+                }
+            });
+
+            colMap.forEach(map => {
+                const th = headers[map.idx];
+                th.innerText = th.innerText.replace(map.oldUnit, map.newUnit);
+                columns[map.idx - 1] = columns[map.idx - 1].replace(map.oldUnit, map.newUnit);
+            });
+
+            rows.forEach((row, rIdx) => {
+                colMap.forEach(map => {
+                    const cell = row.children[map.idx];
+                    const val = parseFloat(cell.innerText);
+                    if(!isNaN(val)) {
+                        const newVal = val * map.factor;
+                        cell.innerText = newVal.toFixed(2);
+                        const oldKey = Object.keys(rawData[rIdx]).find(k => k.includes(map.name));
+                        if(oldKey) rawData[rIdx][oldKey] = parseFloat(newVal.toFixed(2));
+                    }
+                });
+            });
+            updateChartSelectors();
+            if(document.getElementById('chart-view').classList.contains('active')) updateChart();
+        }
+
+        // --- CHART RENDER ---
+        function updateChartSelectors() {
+            const xSelect = document.getElementById('xAxisSelect');
+            const ySelect = document.getElementById('yAxisSelect');
+            const xIdx = xSelect.selectedIndex;
+            const yIdx = ySelect.selectedIndex;
+            xSelect.innerHTML = ''; ySelect.innerHTML = '';
+            const headers = document.querySelectorAll('.data-table thead th');
+            for(let i=1; i<headers.length; i++) {
+                let txt = headers[i].innerText;
+                xSelect.add(new Option(txt, txt));
+                ySelect.add(new Option(txt, txt));
+            }
+            if(xIdx >= 0) xSelect.selectedIndex = xIdx;
+            if(yIdx >= 0) ySelect.selectedIndex = yIdx;
+        }
+
+        function initChartSelectors() { updateChartSelectors(); }
+
+        function updateChart() {
+            if(scatterChart) scatterChart.destroy();
+            renderChart();
+        }
+
+        function renderChart() {
+            const xSelect = document.getElementById('xAxisSelect');
+            const ySelect = document.getElementById('yAxisSelect');
+            const xIdx = xSelect.selectedIndex + 1;
+            const yIdx = ySelect.selectedIndex + 1;
+            const tableRows = document.querySelectorAll('.data-table tbody tr');
+            const plotData = [];
+
+            tableRows.forEach(row => {
+                if (row.style.display === 'none') return; 
+                if (row.querySelector('.mishit-checkbox').checked) return;
+
+                const xVal = parseFloat(row.children[xIdx].innerText);
+                const yVal = parseFloat(row.children[yIdx].innerText);
+                if(!isNaN(xVal) && !isNaN(yVal)) {
+                    plotData.push({ x: xVal, y: yVal });
+                }
+            });
+
+            const ctx = document.getElementById('golfChart').getContext('2d');
+            scatterChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Shot Dispersion',
+                        data: plotData,
+                        backgroundColor: 'rgba(27, 77, 62, 0.6)', 
+                        borderColor: 'rgba(27, 77, 62, 1)',
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { tooltip: { callbacks: { label: function(context) { return `X: ${context.parsed.x}, Y: ${context.parsed.y}`; } } } },
+                    scales: {
+                        x: { title: { display: true, text: xSelect.value }, grid: { color: (ctx) => ctx.tick.value === 0 ? '#4caf50' : '#eee', lineWidth: (ctx) => ctx.tick.value === 0 ? 2 : 1 } },
+                        y: { title: { display: true, text: ySelect.value } }
+                    }
+                }
+            });
+        }
+
+        // --- TABS & TABLE FEATURES ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName + '-view').classList.add('active');
+            if(event && event.currentTarget) event.currentTarget.classList.add('active');
+            if (tabName === 'chart') {
+                setTimeout(() => { if(scatterChart) scatterChart.destroy(); renderChart(); }, 50);
+            }
+        }
+
+        function initTableFeatures() {
+            const table = document.querySelector('.data-table');
+            if (!table) return;
+            const headers = table.querySelectorAll('thead th');
+            
+            headers.forEach((th, idx) => {
+                if(idx === 0) return;
+                th.addEventListener('click', () => {
+                    const tbody = table.querySelector('tbody');
+                    const rows = Array.from(tbody.querySelectorAll('tr'));
+                    const isAsc = th.classList.contains('asc');
+                    headers.forEach(h => h.classList.remove('asc', 'desc'));
+                    th.classList.add(isAsc ? 'desc' : 'asc');
+                    
+                    rows.sort((a, b) => {
+                        const valA = a.children[idx].innerText.trim();
+                        const valB = b.children[idx].innerText.trim();
+                        const numA = parseFloat(valA);
+                        const numB = parseFloat(valB);
+                        return (!isNaN(numA) && !isNaN(numB)) 
+                            ? (isAsc ? -1 : 1) * (numA - numB) 
+                            : (isAsc ? -1 : 1) * valA.localeCompare(valB, undefined, {numeric:true});
+                    });
+                    rows.forEach(row => tbody.appendChild(row));
+                });
+            });
+
+            const menuList = document.getElementById('checkboxList');
+            headers.forEach((th, idx) => {
+                if(idx === 0) return;
+                const label = document.createElement('label');
+                label.className = 'col-option';
+                label.innerHTML = `<input type="checkbox" checked data-idx="${idx}"> ${th.innerText}`;
+                label.querySelector('input').addEventListener('change', function() {
+                    toggleCol(idx, this.checked);
+                    saveColumnState();
+                });
+                menuList.appendChild(label);
+            });
+        }
+
+        function toggleMenu() { document.getElementById('columnMenu').classList.toggle('active'); }
+        function toggleCol(idx, show) {
+            const table = document.querySelector('.data-table');
+            const th = table.querySelector(`th:nth-child(${idx+1})`);
+            if(th) th.style.display = show ? '' : 'none';
+            table.querySelectorAll(`td:nth-child(${idx+1})`).forEach(td => td.style.display = show ? '' : 'none');
+        }
+        function saveColumnState() {
+            const checkboxes = document.querySelectorAll('#checkboxList input');
+            const hiddenIndices = [];
+            checkboxes.forEach(box => { if (!box.checked) hiddenIndices.push(parseInt(box.dataset.idx)); });
+            localStorage.setItem(storageKey, JSON.stringify(hiddenIndices));
+        }
+        function loadColumnState() {
+            const saved = localStorage.getItem(storageKey);
+            if (!saved) return;
+            const hiddenIndices = JSON.parse(saved);
+            const checkboxes = document.querySelectorAll('#checkboxList input');
+            hiddenIndices.forEach(idx => {
+                checkboxes.forEach(box => {
+                    if(parseInt(box.dataset.idx) === idx) { box.checked = false; toggleCol(idx, false); }
+                });
+            });
+        }
+        function resetColumns() {
+            document.querySelectorAll('#checkboxList input').forEach(input => {
+                input.checked = true;
+                toggleCol(parseInt(input.dataset.idx), true);
+            });
+            localStorage.removeItem(storageKey);
+        }
+        function initClubFilter() {
+            const headers = document.querySelectorAll('.data-table thead th');
+            const select = document.getElementById('clubSelect');
+            const uniqueClubs = new Set();
+            headers.forEach((th, idx) => {
+                if(idx === 0) return;
+                const txt = th.innerText.toLowerCase();
+                if(txt.includes('typ kija') || txt.includes('club') || txt.includes('type')) { clubColIndex = idx - 1; }
+            });
+            if (clubColIndex === -1) { select.style.display = 'none'; return; }
+            const clubKey = Object.keys(rawData[0])[clubColIndex];
+            rawData.forEach(row => { if(row[clubKey]) uniqueClubs.add(row[clubKey]); });
+            Array.from(uniqueClubs).sort().forEach(club => {
+                const option = document.createElement('option');
+                option.value = club; option.innerText = club; select.appendChild(option);
+            });
+        }
+    </script>
+</body>
+</html>

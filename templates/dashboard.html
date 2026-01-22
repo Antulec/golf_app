@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ t.my_dashboard }}</title>
+<style>
+    /* --- Base Styles --- */
+    :root {
+        --primary: #1b4d3e;      /* Deep Forest Green */
+        --accent: #4caf50;       /* Bright Green */
+        --bg-color: #f1f8e9;     /* Light Mint Background */
+        --card-bg: #ffffff;
+        --text-main: #333;
+        --shadow: 0 4px 15px rgba(27, 77, 62, 0.08);
+    }
+
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--primary);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        padding: 40px 20px;
+    }
+
+    /* --- Animations --- */
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeInUp 0.6s ease-out forwards; }
+
+    /* --- Header --- */
+    .header-area {
+        width: 100%;
+        max-width: 1100px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid rgba(27, 77, 62, 0.15);
+    }
+
+    h1 {
+        font-size: 2.2rem;
+        margin: 0;
+        color: var(--primary);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    /* Language Switcher */
+    .lang-switch a {
+        text-decoration: none;
+        font-weight: bold;
+        color: #666;
+        padding: 5px;
+        margin: 0 2px;
+        font-size: 0.9rem;
+        transition: color 0.2s;
+    }
+    .lang-switch a:hover { color: var(--primary); }
+    
+    /* Active Language Style */
+    .lang-switch a.active {
+        color: var(--primary);
+        border-bottom: 2px solid var(--accent);
+    }
+
+    .logout-btn {
+        text-decoration: none;
+        color: var(--primary);
+        font-weight: bold;
+        padding: 8px 15px;
+        border: 2px solid var(--primary);
+        border-radius: 6px;
+        transition: all 0.3s;
+        font-size: 0.9rem;
+    }
+    .logout-btn:hover { background: var(--primary); color: white; }
+
+    .container {
+        width: 100%;
+        max-width: 1100px;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+    }
+
+    /* --- 1. PRO STATS GRID --- */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+    }
+
+    .stat-card {
+        background: var(--card-bg);
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        text-align: center;
+        border-bottom: 4px solid var(--accent);
+        transition: transform 0.2s;
+    }
+
+    .stat-card:hover { transform: translateY(-3px); }
+
+    .stat-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #666;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .stat-val {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: var(--primary);
+    }
+
+    .stat-unit { font-size: 1rem; color: #888; font-weight: 500; margin-left: 2px; }
+
+    /* --- 2. ACTION SECTION --- */
+    .action-section {
+        display: grid;
+        grid-template-columns: 2.5fr 1fr;
+        gap: 25px;
+        align-items: stretch;
+    }
+
+    @media (max-width: 768px) {
+        .action-section { grid-template-columns: 1fr; }
+    }
+
+    /* Large Upload Box */
+    .upload-box {
+        background: var(--card-bg);
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: var(--shadow);
+        border: 2px dashed #a5d6a7;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        transition: border-color 0.3s, transform 0.2s;
+    }
+    .upload-box:hover { border-color: var(--primary); transform: scale(1.01); }
+
+    .upload-title {
+        font-size: 1.4rem;
+        color: var(--primary);
+        font-weight: 700;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .upload-form {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+        flex: 1;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        min-width: 200px;
+    }
+    input[type="text"]:focus { border-color: var(--accent); outline: none; }
+
+    input[type="file"] {
+        padding: 12px;
+        background: #f9fdfa;
+        border-radius: 8px;
+        border: 1px solid #d0e0d0;
+        font-size: 1rem;
+        color: #555;
+    }
+
+    .btn-save {
+        background-color: var(--primary);
+        color: white;
+        padding: 15px 30px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 1.1rem;
+        transition: background 0.2s;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .btn-save:hover { background-color: #143a2f; }
+
+    /* Compact Trends Box */
+    .trends-box {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        border: 1px solid #e0e0e0;
+    }
+
+    .trends-text {
+        font-size: 0.95rem;
+        color: #666;
+        margin-bottom: 15px;
+        font-weight: 500;
+    }
+
+    .btn-trend {
+        background-color: white;
+        color: var(--primary);
+        text-decoration: none;
+        padding: 10px 20px;
+        border-radius: 50px;
+        font-weight: bold;
+        border: 2px solid var(--primary);
+        transition: all 0.2s;
+        font-size: 0.9rem;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .btn-trend:hover { background-color: var(--primary); color: white; }
+
+    /* --- 3. HISTORY TABLE --- */
+    .history-section {
+        background: var(--card-bg);
+        border-radius: 15px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.05);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .history-header {
+        padding: 20px;
+        background: #fff;
+        border-bottom: 2px solid #e8f5e9;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--primary);
+        padding-left: 25px;
+    }
+
+    .table-scroll-container {
+        max-height: 450px; 
+        overflow-y: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+        text-align: left;
+        background-color: #e8f5e9;
+        color: var(--primary);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        padding: 15px 25px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        font-weight: 700;
+    }
+
+    td {
+        padding: 15px 25px;
+        border-bottom: 1px solid #f0f0f0;
+        color: var(--text-main);
+        font-size: 0.95rem;
+        vertical-align: middle;
+    }
+
+    tr:hover td { background-color: #f9fdfa; }
+
+    .table-actions a {
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-left: 10px;
+        padding: 6px 15px;
+        border-radius: 50px;
+        transition: background 0.2s;
+        display: inline-block;
+    }
+
+    .view-link { background: #e8f5e9; color: var(--primary); }
+    .view-link:hover { background: #c8e6c9; }
+
+    .dl-link { background: #f5f5f5; color: #555; }
+    .dl-link:hover { background: #e0e0e0; }
+
+    .del-link { background: #ffebee; color: #c62828; }
+    .del-link:hover { background: #ffcdd2; }
+
+    /* Messages */
+    .flash-container { margin-bottom: 20px; }
+    .flash-msg { padding: 12px; border-radius: 8px; font-weight: bold; margin-bottom: 10px; font-size: 0.95rem; }
+    .msg-error { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+    .msg-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+
+</style>
+</head>
+<body>
+
+    <div class="header-area animate-in">
+        <h1>{{ t.my_dashboard }}</h1>
+        <div class="nav-links">
+            
+            <div class="lang-switch">
+                <a href="/set_lang/en" class="{% if lang == 'en' %}active{% endif %}">EN</a> | 
+                <a href="/set_lang/pl" class="{% if lang == 'pl' %}active{% endif %}">PL</a>
+            </div>
+
+            {% if user.is_admin %}
+                <a href="/admin" style="color: var(--accent); font-weight:bold; text-decoration:none; font-size:0.9rem;">{{ t.admin_panel }}</a>
+            {% endif %}
+            <a href="/logout" class="logout-btn">{{ t.logout }}</a>
+        </div>
+    </div>
+
+    <div class="container animate-in">
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">{{ t.total_shots }}</div>
+                <div class="stat-val">{{ stats.total_shots }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t.longest_drive }}</div>
+                <div class="stat-val">{{ stats.max_dist }}<span class="stat-unit">m</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t.top_speed }}</div>
+                <div class="stat-val">{{ stats.max_speed }}<span class="stat-unit">mph</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t.sessions }}</div>
+                <div class="stat-val">{{ stats.session_count }}</div>
+            </div>
+        </div>
+
+        <div class="action-section">
+            
+            <div class="upload-box">
+                <div class="upload-title"> {{ t.upload_new }}</div>
+                
+                <div class="flash-container">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="flash-msg msg-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" class="upload-form">
+                    <input type="text" name="custom_name" placeholder="{{ t.name_placeholder }}" required>
+                    <input type="file" name="file" accept=".csv" required>
+                    <button type="submit" class="btn-save">{{ t.upload_btn }}</button>
+                </form>
+            </div>
+
+            <div class="trends-box">
+                <div class="trends-text">{{ t.track_desc }}</div>
+                <a href="/trends" class="btn-trend">{{ t.view_trends }} &rarr;</a>
+            </div>
+
+        </div>
+
+        <div class="history-section">
+            <div class="history-header">{{ t.history }}</div>
+            
+            <div class="table-scroll-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 40%;">{{ t.session_name }}</th>
+                            <th style="width: 20%;">{{ t.date }}</th>
+                            <th style="width: 40%; text-align: right;">{{ t.actions }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if files %}
+                            {% for session in files %}
+                            <tr>
+                                <td><strong>{{ session.session_name }}</strong></td>
+                                <td style="color: #777;">{{ session.upload_date.strftime('%Y-%m-%d') }}</td>
+                                <td class="table-actions" style="text-align: right;">
+                                    <a href="/view/{{ session.id }}" class="view-link">{{ t.view }}</a>
+                                    <a href="/download/{{ session.id }}" class="dl-link">XLSX</a>
+                                    <a href="/delete/{{ session.id }}" class="del-link" onclick="return confirm('{{ t.delete }}?')">{{ t.delete }}</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="3" style="text-align: center; padding: 40px; color: #999;">
+                                    {{ t.no_sessions }}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
